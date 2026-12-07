@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCoursePrice, getCoursePriceDisplay } from "@/lib/course-price";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -9,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { formatPrice, stripHtml } from "@/lib/utils";
+import { stripHtml } from "@/lib/utils";
 import {
   Search,
   BookOpen,
@@ -45,15 +46,9 @@ type Course = {
   duration?: string;
   price_range?: [number, number];
   duration_tiers?: { id: number }[];
+  contact_only?: boolean;
 };
 
-// Courses sold by duration packages show the cheapest public package.
-function displayPrice(course: Course): { value: number; prefix: string } {
-  const tiered = (course.duration_tiers?.length ?? 0) > 0 && Array.isArray(course.price_range);
-  if (!tiered) return { value: Number(course.price), prefix: "" };
-  const [min, max] = course.price_range!;
-  return { value: Number(min), prefix: min !== max ? "Từ " : "" };
-}
 
 type Paginated<T> = {
   data: T[];
@@ -147,11 +142,9 @@ function CourseCard({ course, index }: { course: Course; index: number }) {
           {/* Price badge */}
           <div className="absolute top-3 right-3">
             <Badge
-              className={`${displayPrice(course).value === 0 ? "bg-green-500" : "bg-orange-500"} text-white border-0 shadow-lg`}
+              className={`${getCoursePriceDisplay(course).kind === "free" ? "bg-green-500" : getCoursePriceDisplay(course).kind === "contact" ? "bg-sky-600" : "bg-orange-500"} text-white border-0 shadow-lg`}
             >
-              {displayPrice(course).value === 0
-                ? "Miễn phí"
-                : `${displayPrice(course).prefix}${formatPrice(displayPrice(course).value)}`}
+              {formatCoursePrice(course)}
             </Badge>
           </div>
 

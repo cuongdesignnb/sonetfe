@@ -304,6 +304,9 @@ export type CourseData = {
   marketing?: CourseMarketing;
   duration_tiers?: CourseDurationTier[];
   original_price?: string | number | null;
+  /** Price hidden; every sign-up opens contact_link (sales Zalo). */
+  contact_only?: boolean;
+  contact_link?: string | null;
 };
 
 export type MyEnrollment = {

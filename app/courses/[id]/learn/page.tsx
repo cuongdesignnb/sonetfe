@@ -74,6 +74,8 @@ type CourseDetailResponse = {
     instructor: { id: number; name: string; avatar?: string; bio?: string };
     sections?: Section[];
     lessons?: Lesson[];
+    contact_only?: boolean;
+    contact_link?: string | null;
   };
   is_enrolled: boolean;
   my_enrollment?: {
@@ -1308,6 +1310,7 @@ export default function CourseLearnPage() {
         totalLessons={allLessons.length}
         currentLessonIndex={premiumLessonIndex ?? undefined}
         section={premiumSection}
+        contactLink={course?.contact_only ? course.contact_link ?? null : null}
       />
     </div>
   );
