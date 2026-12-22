@@ -27,9 +27,20 @@ export default function ForgotPasswordPage() {
     try {
       await axios.post("/auth/forgot-password", { email });
       setSent(true);
-    } catch {
-      // Always show success to prevent email enumeration
-      setSent(true);
+    } catch (err) {
+      // The API answers the same for known and unknown emails; an error here
+      // means the request itself failed (mail server down, too many tries).
+      const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+      const message = axios.isAxiosError(err)
+        ? (err.response?.data as { message?: string } | undefined)?.message
+        : undefined;
+      if (status === 429) {
+        setErrorMessage("Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau 1 phút.");
+      } else if (status === 422) {
+        setErrorMessage("Email không hợp lệ.");
+      } else {
+        setErrorMessage(message || "Không gửi được yêu cầu. Vui lòng thử lại sau.");
+      }
     } finally {
       setLoading(false);
     }
