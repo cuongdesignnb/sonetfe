@@ -68,8 +68,12 @@ export function FloatingBar({
 
             {/* Center: price + enrolled */}
             <div className="flex flex-1 items-center justify-center gap-3 sm:gap-4">
-              {/* Price display - tier-aware */}
-              {course.duration_tiers && course.duration_tiers.length > 0 ? (
+              {/* Price display - tier-aware; hidden for contact-to-enrol courses */}
+              {course.contact_only ? (
+                <span className="text-lg font-black text-white sm:text-xl">
+                  Học phí: Liên hệ
+                </span>
+              ) : course.duration_tiers && course.duration_tiers.length > 0 ? (
                 <>
                   {(() => {
                     const prices = course.duration_tiers.map((t) => Number(t.price));
@@ -133,7 +137,7 @@ export function FloatingBar({
                 }`}
               >
                 <Zap className="mr-1.5 inline-block h-4 w-4" />
-                {isEnrolled ? "VÀO HỌC NGAY" : "ĐĂNG KÝ NGAY"}
+                {isEnrolled ? "VÀO HỌC NGAY" : course.contact_only ? "LIÊN HỆ TƯ VẤN" : "ĐĂNG KÝ NGAY"}
               </button>
             )}
           </div>

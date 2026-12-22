@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCoursePrice, getCoursePriceDisplay } from "@/lib/course-price";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -7,7 +8,7 @@ import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { formatPrice, stripHtml } from "@/lib/utils";
+import { stripHtml } from "@/lib/utils";
 import { resolveAssetUrl } from "@/lib/asset-url";
 import { BookOpen, Users, Star } from "lucide-react";
 
@@ -23,6 +24,9 @@ type CategoryResponse = {
     title: string;
     description: string;
     price: string | number;
+    contact_only?: boolean;
+    price_range?: [number, number];
+    duration_tiers?: { id: number }[];
     level: string;
     thumbnail?: string | null;
     category: { id: number; name: string; slug: string };
@@ -82,11 +86,9 @@ function CourseCard({
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
         <div className="absolute top-3 right-3">
           <Badge
-            className={`${Number(course.price) === 0 ? "bg-green-500" : "bg-orange-500"} text-white border-0 shadow-lg`}
+            className={`${getCoursePriceDisplay(course).kind === "free" ? "bg-green-500" : getCoursePriceDisplay(course).kind === "contact" ? "bg-sky-600" : "bg-orange-500"} text-white border-0 shadow-lg`}
           >
-            {Number(course.price) === 0
-              ? "Miễn phí"
-              : formatPrice(Number(course.price))}
+            {formatCoursePrice(course)}
           </Badge>
         </div>
         <div className="absolute top-3 left-3">

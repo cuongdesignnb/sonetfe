@@ -1,6 +1,6 @@
 "use client";
 
-import { X, Lock, BookOpen, Sparkles, Zap, GraduationCap } from "lucide-react";
+import { X, Lock, BookOpen, Sparkles, Zap, GraduationCap, MessageCircle } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
 
 interface PremiumUpsellModalProps {
@@ -22,6 +22,8 @@ interface PremiumUpsellModalProps {
     original_price?: string | number | null;
     is_sellable?: boolean;
   } | null;
+  /** Set for "contact to enrol" courses: no prices, only the contact button. */
+  contactLink?: string | null;
 }
 
 export function PremiumUpsellModal({
@@ -36,6 +38,7 @@ export function PremiumUpsellModal({
   totalLessons,
   currentLessonIndex,
   section,
+  contactLink = null,
 }: PremiumUpsellModalProps) {
   if (!open) return null;
 
@@ -94,7 +97,22 @@ export function PremiumUpsellModal({
 
         {/* Pricing Options */}
         <div className="px-6 pb-4 space-y-4">
-          {isChapterSellable ? (
+          {contactLink ? (
+            <div className="space-y-2 text-center">
+              <a
+                href={contactLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={onClose}
+                className="flex items-center justify-center gap-2 w-full py-3.5 rounded-xl font-bold text-base bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white shadow-lg shadow-sky-500/30 transition-all hover:scale-[1.02] active:scale-[0.98]"
+              >
+                <MessageCircle className="h-5 w-5" /> Liên hệ tư vấn qua Zalo
+              </a>
+              <p className="text-xs text-gray-400">
+                Học phí được tư vấn riêng. Khóa học sẽ được kích hoạt vào tài khoản của bạn sau khi đăng ký.
+              </p>
+            </div>
+          ) : isChapterSellable ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Option A: Chapter Only */}
               <div className="flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.02] p-4 transition-all hover:border-orange-500/30 hover:bg-white/[0.04]">

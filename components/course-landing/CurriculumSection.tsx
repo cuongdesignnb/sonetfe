@@ -195,6 +195,7 @@ function SectionAccordion({
   instructorAvatar,
   onWatchLesson,
   onLockedClick,
+  hidePrice = false,
 }: {
   section: Section;
   index: number;
@@ -204,6 +205,8 @@ function SectionAccordion({
   instructorAvatar?: string;
   onWatchLesson?: (lesson: Lesson) => void;
   onLockedClick?: (sectionId: number) => void;
+  /** Contact-to-enrol course: no chapter prices, no "Mua lẻ" button. */
+  hidePrice?: boolean;
 }) {
   const lessons = section.lessons || [];
   const videoCount = lessons.length;
@@ -233,7 +236,7 @@ function SectionAccordion({
 
         {/* Right side: pricing / purchase button + lesson count + toggle */}
         <div className="flex items-center gap-4 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
-          {section.is_sellable && !section.is_enrolled && (
+          {section.is_sellable && !section.is_enrolled && !hidePrice && (
             <div className="flex items-center gap-3 pr-2 border-r border-white/10">
               <div className="text-right">
                 {section.original_price && Number(section.original_price) > Number(section.price) && (
@@ -445,6 +448,7 @@ export function CurriculumSection({
                   instructorAvatar={instructorAvatar}
                   onWatchLesson={handleWatchLesson}
                   onLockedClick={(sectId) => onCtaClick?.(sectId)}
+                  hidePrice={Boolean(course.contact_only)}
                 />
               </motion.div>
             ))}

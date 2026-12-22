@@ -15,10 +15,11 @@ import {
   CheckCircle2,
   Pencil,
   Clock,
+  MessageCircle,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { formatPrice } from "@/lib/utils";
-import type { CourseData, MarketingUrgency, CourseDurationTier } from "./types";
+import type { CourseData, MarketingUrgency, MyEnrollment } from "./types";
 
 /* ────────── Types ────────── */
 
@@ -48,6 +49,9 @@ export type RegistrationSectionProps = {
   onSectionSelect?: (sectionId: number | null) => void;
   checkoutError?: string | null;
   checkoutLoading?: boolean;
+  /** Time-limited access of the viewer (active or expired); enables renewal UI. */
+  renewInfo?: MyEnrollment | null;
+  onRenewClick?: () => void;
 };
 
 type NoticeCard = {
@@ -141,6 +145,8 @@ export function RegistrationSection({
   onSectionSelect,
   checkoutError,
   checkoutLoading,
+  renewInfo = null,
+  onRenewClick,
 }: RegistrationSectionProps) {
   const ref = useRef<HTMLElement>(null);
   const isInView = useInView(ref, { once: true, amount: 0.15 });
@@ -178,6 +184,9 @@ export function RegistrationSection({
   const currentSection = course.sections?.find(s => s.id === selectedSectionId);
   const sellableSections = (course.sections ?? []).filter(s => s.is_sellable && !s.is_enrolled);
   const isSectionEnrolled = !!currentSection?.is_enrolled;
+  // "Contact to enrol" course: no price, every sign-up goes to the sales contact.
+  const isContact = Boolean(course.contact_only) && !isEnrolled && !isSectionEnrolled;
+  const contactLink = course.contact_link || "https://zalo.me/0879481057";
 
   const displayPrice = currentSection
     ? Number(currentSection.price)
@@ -192,11 +201,26 @@ export function RegistrationSection({
     onTierSelect?.(tierId);
   }
 
-  const title = currentSection
+  const renewDate = renewInfo?.expires_at
+    ? new Date(renewInfo.expires_at).toLocaleDateString("vi-VN")
+    : null;
+  const isRenewing = Boolean(renewInfo) && !isEnrolled && !currentSection;
+
+  const title = isContact
+    ? "Đăng ký tư vấn khóa học"
+    : isRenewing
+    ? "Gia hạn khóa học"
+    : currentSection
     ? `Đăng ký chương lẻ: ${currentSection.title}`
     : "Đăng ký ngay để nhận ưu đãi";
 
-  const subtitle = currentSection
+  const subtitle = isContact
+    ? "Học phí và ưu đãi được tư vấn riêng. Liên hệ hotline Zalo để được hỗ trợ đăng ký."
+    : isRenewing
+    ? renewInfo?.is_expired
+      ? `Khóa học của bạn đã hết hạn ngày ${renewDate}. Chọn gói để tiếp tục học.`
+      : `Hạn học hiện tại đến ${renewDate} (còn ${renewInfo?.days_remaining ?? 0} ngày). Thời gian gia hạn được cộng dồn vào hạn hiện tại.`
+    : currentSection
     ? `Sở hữu riêng chương học này với đầy đủ nội dung bài học & hỗ trợ.`
     : (hasTiers
       ? `Chọn gói thời gian phù hợp với bạn`
@@ -323,6 +347,14 @@ export function RegistrationSection({
             </p>
 
             {/* Price */}
+            {isContact ? (
+              <div className="mb-6 text-center">
+                <span className="bg-gradient-to-r from-orange-400 via-amber-400 to-yellow-300 bg-clip-text text-4xl font-black text-transparent sm:text-5xl">
+                  Liên hệ
+                </span>
+                <div className="mt-1 text-sm text-gray-400">Học phí được tư vấn riêng</div>
+              </div>
+            ) : (
             <div className="mb-1 text-center">
               {displayOriginalPrice && displayOriginalPrice > displayPrice ? (
                 <div className="mb-1">
@@ -345,9 +377,10 @@ export function RegistrationSection({
                 </div>
               )}
             </div>
+            )}
 
             {/* Purchase option selection (Trọn gói vs Mua lẻ chương) */}
-            {sellableSections.length > 0 && (
+            {!isContact && sellableSections.length > 0 && (
               <div className="mb-6">
                 <label className="mb-2 block text-xs font-semibold text-gray-400">
                   Hình thức đăng ký
@@ -380,7 +413,7 @@ export function RegistrationSection({
             )}
 
             {/* Chapter dropdown selector */}
-            {selectedSectionId && sellableSections.length > 0 && (
+            {!isContact && selectedSectionId && sellableSections.length > 0 && (
               <div className="mb-6">
                 <label className="mb-2 block text-xs font-semibold text-gray-400">
                   Chọn chương học muốn mua
@@ -400,7 +433,7 @@ export function RegistrationSection({
             )}
 
             {/* Tier selection cards */}
-            {!currentSection && hasTiers && activeTiers.length > 1 && (
+            {!isContact && !currentSection && hasTiers && activeTiers.length > 1 && (
               <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {activeTiers.map((tier) => {
                   const isSelected = currentTierId === tier.id;
@@ -458,7 +491,7 @@ export function RegistrationSection({
             )}
 
             {/* "Today only" badge */}
-            {!currentSection && !hasTiers && (
+            {!isContact && !currentSection && !hasTiers && (
               <div className="mb-6 flex justify-center">
                 <span className="rounded-full bg-red-500/10 px-3 py-1 text-xs font-bold text-red-400 ring-1 ring-red-500/20">
                   ⏰ Chỉ hôm nay
@@ -466,7 +499,38 @@ export function RegistrationSection({
               </div>
             )}
 
-            {course.status === "coming_soon" ? (
+            {course.status !== "coming_soon" && isContact ? (
+              /* ── Contact-to-enrol view ── */
+              <div className="space-y-4 text-center">
+                <a
+                  href={contactLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-500 via-sky-500 to-cyan-500 px-6 py-4 text-lg font-extrabold uppercase tracking-wide text-white shadow-lg shadow-sky-500/25 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                >
+                  <MessageCircle className="h-5 w-5" />
+                  Liên hệ tư vấn qua Zalo
+                </a>
+                <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-left text-sm text-gray-400">
+                  {isLoggedIn ? (
+                    <p>
+                      Khi trao đổi, gửi tư vấn viên email tài khoản của bạn:{" "}
+                      <b className="text-white">{user?.email}</b>. Khóa học sẽ được kích hoạt vào
+                      tài khoản này ngay sau khi hoàn tất đăng ký.
+                    </p>
+                  ) : (
+                    <p>
+                      Sau khi trao đổi, khóa học sẽ được kích hoạt vào tài khoản của bạn.{" "}
+                      Chưa có tài khoản?{" "}
+                      <a href="/auth/register" className="font-semibold text-orange-400 underline">
+                        Tạo tài khoản
+                      </a>{" "}
+                      rồi gửi email đăng ký cho tư vấn viên.
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : course.status === "coming_soon" ? (
               /* ── Coming Soon view ── */
               <div className="space-y-4 text-center">
                 <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-6">
@@ -494,9 +558,16 @@ export function RegistrationSection({
                       ? `Bạn đã sở hữu chương: ${currentSection?.title}` 
                       : "Bạn đã đăng ký khóa học thành công!"}
                   </p>
-                  <p className="mt-1 text-sm text-gray-400">
-                    Nhấn nút bên dưới để bắt đầu học ngay.
-                  </p>
+                  {!isSectionEnrolled && renewInfo && renewDate ? (
+                    <p className="mt-1 text-sm text-gray-300">
+                      {renewInfo.tier_label ? `Gói ${renewInfo.tier_label} · ` : ""}
+                      Hạn học đến <b>{renewDate}</b> (còn {renewInfo.days_remaining ?? 0} ngày)
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-sm text-gray-400">
+                      Nhấn nút bên dưới để bắt đầu học ngay.
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -506,6 +577,15 @@ export function RegistrationSection({
                   <Zap className="mr-2 inline-block h-5 w-5" />
                   VÀO HỌC NGAY
                 </button>
+                {!isSectionEnrolled && renewInfo && onRenewClick && (
+                  <button
+                    type="button"
+                    onClick={onRenewClick}
+                    className="w-full rounded-2xl border border-orange-500/40 px-6 py-3 text-sm font-bold text-orange-300 transition-colors hover:bg-orange-500/10"
+                  >
+                    Gia hạn thêm (cộng dồn thời gian còn lại)
+                  </button>
+                )}
               </div>
             ) : isLoggedIn ? (
               /* ── Already logged-in view: confirm info & checkout ── */
@@ -861,9 +941,8 @@ export function RegistrationSection({
           variants={stagger}
           className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2"
         >
-          {notices.map((card, i) => (
-            <NoticeCardItem key={i} card={card} />
-          ))}
+          {!isContact &&
+            notices.map((card, i) => <NoticeCardItem key={i} card={card} />)}
         </motion.div>
       </motion.div>
     </section>
